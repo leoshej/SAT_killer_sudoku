@@ -1,4 +1,5 @@
 class Dimac_encoder:
+
     #zakodovani sudoku probehne tak, ze kazda bunka bude reprezentovana jako 3 indexy (x, y, z) s hodnotou True nebo False.
     def __init__(self):
         self.id_map = {}
@@ -20,7 +21,18 @@ class Dimac_encoder:
         n = len(data)
         self.get_id(n)
         clauses = []
-        #kazde pole ma prave jedno cislo.
+        blok = 3
+
+        #vyplneni cisel ze zadani.
+        for y in range(n):
+            for z in range(n):
+                value = data[y][z]
+                if value != 0:
+                    x = value - 1
+                    clauses.append([self.id_map[(x,y,z)]])
+
+
+        #kazde pole ma prave jedno cislo x.
         for y in range(n):
             for z in range(n):
                 cell = []
@@ -29,26 +41,55 @@ class Dimac_encoder:
                 clauses.append(cell)
                 self.one_control(cell, clauses)
 
-        #kazdy radek obsahuje prave jedno cislo.
+        #kazdy radek obsahuje prave jedno cislo x.
         for y in range(n):
             for x in range(n):
                 row = []
                 for z in range(n):
                     row.append(self.id_map[(x, y, z)])
+                clauses.append(row)
                 self.one_control(row, clauses)
 
-        #kazdy sloupec obsahuje prave jedno cislo.
+        #kazdy sloupec obsahuje prave jedno cislo x.
         for z in range(n):
             for x in range(n):
                 column = []
                 for y in range(n):
                     column.append(self.id_map[(x, y, z)])
+                clauses.append(column)
                 self.one_control(column, clauses)
 
+        #kazdy blok obsahuje prave jedno cislo x.
+        for by in range(blok):
+            for bz in range(blok):
+                for x in range(n):
+                    box_cells = []
+                    for dy in range(blok):
+                        for dz in range(blok):
+                            y = by * blok + dy
+                            z = bz * blok + dz
+                            box_cells.append(self.id_map[(x, y, z)])
+                    clauses.append(box_cells)
+                    self.one_control(box_cells, clauses)
+
+
+        #usporadani a vypsani vystupu pro kontrolu.
+        len_literals = len(self.id_map)
+        rows = [str(len_literals) + " " + str(len(clauses))]
+        for clause in clauses:
+            row_text = ""
+            for literal in clause:
+                row_text = row_text + str(literal) + " "
+            row_text = row_text + "0"
+            rows.append(row_text)
+
+        encode_data = "\n".join(rows) + "\n"
+        print(encode_data)
         return encode_data
 
 
 class input_problem:
+    @staticmethod
     #vstup jako matice nxn.
     def load_data():
         sudoku = [[5, 3, 0, 0, 7, 0, 0, 0, 0],
@@ -61,3 +102,9 @@ class input_problem:
                   [0, 0, 0, 4, 1, 9, 0, 0, 5],
                   [0, 0, 0, 0, 8, 0, 0, 7, 9]]
         return sudoku
+
+
+if __name__ == "__main__":
+    data = input_problem.load_data()
+    encoder = Dimac_encoder()
+    encoder.encode(data)
