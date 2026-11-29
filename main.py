@@ -1,14 +1,14 @@
 class Dimac_encoder:
     #zakodovani sudoku probehne tak, ze kazda bunka bude reprezentovana jako 3 indexy (x, y, z) s hodnotou True nebo False.
     def __init__(self):
-        self.get_id = {}
+        self.id_map = {}
     #prirazeni cisla pro kazdou moznou kombinaci.
     def get_id(self, n):
         number = 1
         for y in range(n):
             for z in range(n):
                 for x in range(n):
-                    self.get_id[(x, y, z)] = number
+                    self.id_map[(x, y, z)] = number
                     number += 1
 
     def one_control(self, values, clauses):
@@ -25,9 +25,25 @@ class Dimac_encoder:
             for z in range(n):
                 cell = []
                 for x in range(n):
-                    cell.append(self.get_id[(x, y, z)])
+                    cell.append(self.id_map[(x, y, z)])
                 clauses.append(cell)
                 self.one_control(cell, clauses)
+
+        #kazdy radek obsahuje prave jedno cislo.
+        for y in range(n):
+            for x in range(n):
+                row = []
+                for z in range(n):
+                    row.append(self.id_map[(x, y, z)])
+                self.one_control(row, clauses)
+
+        #kazdy sloupec obsahuje prave jedno cislo.
+        for z in range(n):
+            for x in range(n):
+                column = []
+                for y in range(n):
+                    column.append(self.id_map[(x, y, z)])
+                self.one_control(column, clauses)
 
         return encode_data
 
