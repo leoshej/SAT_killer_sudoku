@@ -93,43 +93,33 @@ Význam polí:
 
 ## Zakódování do DIMACS CNF
 
-Proměnná reprezentující číslici `x` v buňce `(y, z)` má index:
+Pro mřížku `n × n` má každá buňka řádek `y` a sloupec `z` od `0` do `n − 1`. Hodnoty v buňkách jsou čísla od `1` do `n`. Je-li `b = sqrt(n)` celé číslo, mřížka se dělí na bloky `b × b`.
+
+Booleovská proměnná `V(x, y, z)` je pravdivá právě tehdy, když buňka `(y, z)` obsahuje hodnotu `x + 1`. Index `x` tedy běží od `0` do `n − 1`. Její kladné číslo v DIMACS je:
 
 ```text
 v = ((y * n + z) * n) + (x + 1)
 ```
 
-Kde:
-
-- `y` je řádek
-- `z` je sloupec
-- `x` je nula indexované číslo (`0` pro číslici `1`)
+Základní proměnné tak mají čísla `1` až `n³`. Pomocné proměnné pro klece se číslují od `n³ + 1`. Záporné číslo v DIMACS znamená negaci proměnné.
 
 ### Základní Sudoku podmínky
 
-1. Každá buňka musí obsahovat alespoň jednu číslici.
+Pro každou z následujících skupin proměnných se vygeneruje podmínka **právě jedna**:
+
+1. Hodnoty v jedné buňce: buňka obsahuje právě jedno číslo.
+2. Výskyty jedné hodnoty v jednom řádku: každé číslo se v řádku objeví právě jednou.
+3. Výskyty jedné hodnoty v jednom sloupci: každé číslo se ve sloupci objeví právě jednou.
+4. Výskyty jedné hodnoty v jednom bloku: každé číslo se v bloku objeví právě jednou.
+
+Pro skupinu `v1, ..., vk` se „právě jedna“ zapíše jako jedna klauzule pro alespoň jednu pravdivou proměnnou a dvojice klauzulí pro nejvýše jednu:
 
 ```text
-(x=1 in y,z) OR (x=2 in y,z) OR ...
+v1 OR v2 OR ... OR vk
+NOT(vi) OR NOT(vj)       pro každé 1 ≤ i < j ≤ k
 ```
 
-2. Buňka nesmí současně obsahovat dvě různé číslice.
-
-```text
-NOT(x=i in y,z) OR NOT(x=j in y,z)
-```
-
-3. Každý řádek musí obsahovat každou číslici právě jednou.
-
-4. Každý sloupec musí obsahovat každou číslici právě jednou.
-
-5. Každý blok `b × b` musí obsahovat každou číslici právě jednou, kde:
-
-```text
-b = sqrt(n)
-```
-
-Předvyplněné buňky se přidají jako jednotkove clauzule;
+Předvyplněná hodnota `d` v buňce `(y, z)` se přidá jako jednotková klauzule `V(d − 1, y, z)`. Například v DIMACS:
 
 ```text
 v 0
@@ -139,7 +129,7 @@ kde `v` je proměnná odpovídající zadané číslici.
 
 ### Killer Sudoku podmínky
 
-Pro každou klec se vytvoří všechny permutace číslic od `1` do `n`, které mají správný počet buněk a součet.
+Klec je tvořena uspořádaným seznamem buněk a požadovaným součtem `S`. Hodnoty v jejích buňkách musí být navzájem různé a jejich součet musí být `S`. Pro klec s `k` buňkami se proto vytvoří všechny uspořádané `k`-tice různých hodnot od `1` do `n`, jejichž součet je `S`. Pořadí hodnot odpovídá pořadí buněk v seznamu.
 
 Například klec tří buněk se součtem `15` může mít kombinační alternativy jako:
 
@@ -150,19 +140,19 @@ Například klec tří buněk se součtem `15` může mít kombinační alternat
 ...
 ```
 
-Každá kombinace dostane pomocnou proměnnou `aux`. Vztah mezi kombinací a buňkami se zapíše jako:
+Každá taková `k`-tice dostane pomocnou proměnnou `aux`. Pokud je `aux` pravdivá, musí každá buňka obsahovat hodnotu na odpovídající pozici v této `k`-tici. Pro každou pozici vznikne klauzule:
 
 ```text
-NOT(aux) OR value_at_cell
+NOT(aux) OR V(hodnota − 1, y, z)
 ```
 
-Je přidána přesně jedna kombinace klece:
+Pro pomocné proměnné jedné klece se stejně jako u sudoku zapíše podmínka právě jedna: alespoň jedna pomocí klauzule
 
 ```text
 aux_1 OR aux_2 OR ... OR aux_k
 ```
 
-Dvojice pomocných proměnných se vzájemně vylučují. Současně se ověřuje, že buňky klece nemají duplicitní číslice.
+a nejvýše jedna pomocí vzájemného vyloučení všech dvojic. Program navíc pro každou hodnotu přidá párové klauzule zakazující její opakování v buňkách klece. Pokud pro požadovaný součet neexistuje žádná přípustná `k`-tice, přidá se prázdná klauzule, a formule je tedy nesplnitelná.
 
 ## DIMACS hlavička
 
