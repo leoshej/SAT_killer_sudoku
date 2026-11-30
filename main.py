@@ -1,3 +1,11 @@
+from itertools import permutations
+from math import isqrt
+from pathlib import Path
+import json
+import subprocess
+import tempfile
+
+
 class Dimac_encoder:
 
     #zakodovani sudoku probehne tak, ze kazda bunka bude reprezentovana jako 3 indexy (x, y, z) s hodnotou True nebo False.
@@ -17,17 +25,15 @@ class Dimac_encoder:
             for j in range(i + 1, len(values)):
                 clauses.append([-values[i], -values[j]])
 
-    #zakodovani souctovych bloku.
-    def killer_sudoku(self, cages):
+    def encode(self, data, cages=None):
+        if cages is None:
+            cages = []
 
-        pass
-        
-
-    def encode(self, data):
         n = len(data)
+        block_size = isqrt(n)
         self.get_id(n)
         clauses = []
-        blok = 3
+        next_var = len(self.id_map) + 1
 
         #vyplneni cisel ze zadani.
         for y in range(n):
@@ -66,21 +72,53 @@ class Dimac_encoder:
                 self.one_control(column, clauses)
 
         #kazdy blok obsahuje prave jedno cislo x.
-        for by in range(blok):
-            for bz in range(blok):
+        for by in range(block_size):
+            for bz in range(block_size):
                 for x in range(n):
                     box_cells = []
-                    for dy in range(blok):
-                        for dz in range(blok):
-                            y = by * blok + dy
-                            z = bz * blok + dz
+                    for dy in range(block_size):
+                        for dz in range(block_size):
+                            y = by * block_size + dy
+                            z = bz * block_size + dz
                             box_cells.append(self.id_map[(x, y, z)])
                     clauses.append(box_cells)
                     self.one_control(box_cells, clauses)
+        #pridani killer logiky.
+        for cage in cages:
+            target_sum = cage["sum"]
+            cells = cage["cells"]
+
+            for digit in range(n):
+                cage_vars = []
+                for y, z in cells:
+                    cage_vars.append(self.id_map[(digit, y, z)])
+                self.one_control(cage_vars, clauses)
+
+            valid_combs = []
+            for perm in permutations(range(1, n + 1), len(cells)):
+                if sum(perm) == target_sum:
+                    valid_combs.append(perm)
+
+            if len(valid_combs) == 0:
+                clauses.append([])
+                continue
+
+            combo_vars = []
+            for comb in valid_combs:
+                aux = next_var
+                next_var += 1
+                combo_vars.append(aux)
+                for idx in range(len(cells)):
+                    digit = comb[idx] - 1
+                    y, z = cells[idx]
+                    clauses.append([-aux, self.id_map[(digit, y, z)]])
+
+            clauses.append(combo_vars)
+            self.one_control(combo_vars, clauses)
 
 
         #usporadani a vypsani vystupu pro kontrolu.
-        len_literals = len(self.id_map)
+        len_literals = next_var - 1
         rows = ["p cnf " + str(len_literals) + " " + str(len(clauses))]
         for clause in clauses:
             row_text = ""
@@ -90,49 +128,78 @@ class Dimac_encoder:
             rows.append(row_text)
 
         encode_data = "\n".join(rows) + "\n"
-        
-        print(encode_data)
+
+        #odeslani CNF souboru do solveru.
+        solver = Path(__file__).resolve().parent / "glucose-simp"
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".cnf", delete=False) as cnf_file:
+            cnf_file.write(encode_data)
+            cnf_path = cnf_file.name
+
+        try:
+            result = subprocess.run(
+                [str(solver), "-model", cnf_path],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if "s SATISFIABLE" in result.stdout:
+                positive_variables = set()
+                for line in result.stdout.splitlines():
+                    if line.startswith("v "):
+                        positive_variables.update(
+                            int(token)
+                            for token in line.split()[1:]
+                            if token.lstrip("-").isdigit() and int(token) > 0
+                        )
+
+                reverse_id_map = {variable: (x, y, z)
+                                  for (x, y, z), variable in self.id_map.items()}
+                solved_grid = [[0 for _ in range(n)] for _ in range(n)]
+
+                for variable in positive_variables:
+                    if variable in reverse_id_map:
+                        x, y, z = reverse_id_map[variable]
+                        solved_grid[y][z] = x + 1
+
+                print("SATISFIABLE")
+                print("vysledne sudoku:")
+                for row in solved_grid:
+                    print(" ".join(str(value) for value in row))
+            elif "s UNSATISFIABLE" in result.stdout:
+                print("UNSATISFIABLE")
+        finally:
+            Path(cnf_path).unlink(missing_ok=True)
+
         return encode_data
 
 
 class input_problem:
     @staticmethod
-    #vstup jako matice nxn.
+    def _load_json():
+        puzzle_path = Path(__file__).resolve().with_name("killer_sudoku_real_36.json")
+        with puzzle_path.open("r", encoding="utf-8") as puzzle_file:
+            return json.load(puzzle_file)
+
+    @staticmethod
     def load_data():
-        sudoku = [[5, 3, 0, 0, 7, 0, 0, 0, 0],
-                  [6, 0, 0, 1, 9, 5, 0, 0, 0],
-                  [0, 9, 8, 0, 0, 0, 0, 6, 0],
-                  [8, 0, 0, 0, 6, 0, 0, 0, 3],
-                  [4, 0, 0, 8, 0, 3, 0, 0, 1],
-                  [7, 0, 0, 0, 2, 0, 0, 0, 6],
-                  [0, 6, 0, 0, 0, 0, 2, 8, 0],
-                  [0, 0, 0, 4, 1, 9, 0, 0, 5],
-                  [0, 0, 0, 0, 8, 0, 0, 7, 9]]
+        puzzle = input_problem._load_json()
+        sudoku = puzzle["grid"]
+        size = puzzle["size"]
+
         return sudoku
-    
+
+    @staticmethod
     def load_killer():
-        #test
-        cages = [
-            [(0, 0), (0, 1), (1, 0)],
-            [(0, 2), (1, 1)],
-            [(0, 3), (0, 4), (1, 3)],
-            [(0, 5), (1, 4)],
-            [(0, 6), (0, 7), (1, 6)],
-            [(0, 8), (1, 7)],
-            [(1, 2), (2, 2)],
-            [(1, 5), (2, 4)],
-            [(1, 8), (2, 7)],
-            [(2, 0), (3, 0)],
-            [(2, 1), (3, 1)],
-            [(2, 3), (3, 2)],
-            [(2, 5), (3, 4)],
-            [(2, 6), (3, 5)],
-            [(2, 8), (3, 7)],
-        ]
+        puzzle = input_problem._load_json()
+        cages = puzzle["cages"]
+
+        for cage in cages:
+            cage["cells"] = [tuple(cell) for cell in cage["cells"]]
+
         return cages
 
 
 if __name__ == "__main__":
     data = input_problem.load_data()
     encoder = Dimac_encoder()
-    encoder.encode(data)
+    encoder.encode(data, input_problem.load_killer())

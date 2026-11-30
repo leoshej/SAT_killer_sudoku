@@ -1,0 +1,20 @@
+{
+  "size": 1,
+  "source": "Jednoduche 1x1 testovací zadání.",
+  "grid": [
+    [
+      1
+    ]
+  ],
+  "cages": [
+    {
+      "sum": 1,
+      "cells": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ]
+}
