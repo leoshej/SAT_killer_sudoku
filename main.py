@@ -75,7 +75,7 @@ class Dimac_encoder:
 
         #usporadani a vypsani vystupu pro kontrolu.
         len_literals = len(self.id_map)
-        rows = [str(len_literals) + " " + str(len(clauses))]
+        rows = ["p cnf " + str(len_literals) + " " + str(len(clauses))]
         for clause in clauses:
             row_text = ""
             for literal in clause:
@@ -84,6 +84,7 @@ class Dimac_encoder:
             rows.append(row_text)
 
         encode_data = "\n".join(rows) + "\n"
+        
         print(encode_data)
         return encode_data
 
