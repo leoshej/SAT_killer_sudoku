@@ -17,6 +17,12 @@ class Dimac_encoder:
             for j in range(i + 1, len(values)):
                 clauses.append([-values[i], -values[j]])
 
+    #zakodovani souctovych bloku.
+    def killer_sudoku(self, cages):
+
+        pass
+        
+
     def encode(self, data):
         n = len(data)
         self.get_id(n)
@@ -103,6 +109,27 @@ class input_problem:
                   [0, 0, 0, 4, 1, 9, 0, 0, 5],
                   [0, 0, 0, 0, 8, 0, 0, 7, 9]]
         return sudoku
+    
+    def load_killer():
+        #test
+        cages = [
+            [(0, 0), (0, 1), (1, 0)],
+            [(0, 2), (1, 1)],
+            [(0, 3), (0, 4), (1, 3)],
+            [(0, 5), (1, 4)],
+            [(0, 6), (0, 7), (1, 6)],
+            [(0, 8), (1, 7)],
+            [(1, 2), (2, 2)],
+            [(1, 5), (2, 4)],
+            [(1, 8), (2, 7)],
+            [(2, 0), (3, 0)],
+            [(2, 1), (3, 1)],
+            [(2, 3), (3, 2)],
+            [(2, 5), (3, 4)],
+            [(2, 6), (3, 5)],
+            [(2, 8), (3, 7)],
+        ]
+        return cages
 
 
 if __name__ == "__main__":
