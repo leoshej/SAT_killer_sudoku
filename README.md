@@ -5,7 +5,7 @@ Python projekt, který převádí obecné Sudoku a Killer Sudoku o velikosti `n 
 ## Funkce
 
 - podporuje velikosti `n × n`, pro které existuje celá odmocnina bloku:
-  - `1 × 1`, `4 × 4`, `9 × 9`, `16 × 16`, `25 × 25`, `36 × 36`
+  - `1 × 1`, `4 × 4`, `9 × 9`, `16 × 16`, `25 × 25`, `36 × 36`, `49 × 49`
 - načítá zadání ze souboru JSON
 - podporuje předvyplněné buňky (`0` znamená prázdnou buňku)
 - generuje dočasný DIMACS CNF soubor
@@ -23,10 +23,11 @@ killer_sudoku_real_9.json       reálné 9 × 9 zadání
 killer_sudoku_real_16.json      16 × 16 zadání
 killer_sudoku_real_25.json      25 × 25 zadání
 killer_sudoku_real_36.json      36 × 36 zadání
+killer_sudoku_real_49.json      49 × 49 zadání
 killer_sudoku_real_unsolvable.json  neřešitelné 9 × 9 zadání
 ```
 
-Původní řešení z adresáře `glucose/build/glucose-simp` bylo zkopírováno přímo vedle `main.py`.
+Součástí projektu je sestavený soubor `glucose-simp` pro Linux s architekturou x86-64.
 
 ## Použité technologie
 
@@ -42,15 +43,7 @@ Původní řešení z adresáře `glucose/build/glucose-simp` bylo zkopírováno
 
 ### SAT solver
 
-Použitý SAT solver je **Glucose 4.2.1**, založený na MiniSAT. Projekt používá zkompilovaný executable `glucose-simp` ve stejné složce jako `main.py`.
-
-Zdrojové soubory jsou ve složce `glucose/`. Překlad probíhal pomocí CMake:
-
-```bash
-cmake -S . -B build
-cmake --build build -j$(nproc)
-cp build/glucose-simp ../glucose-simp
-```
+Použitý SAT solver je **Glucose 4.2.1**, založený na MiniSAT. Projekt používá sestavený spustitelný soubor `glucose-simp` pro Linux x86-64, který je ve stejné složce jako `main.py`.
 
 Glucose se spouští přes `subprocess.run` s parametrem `-model`:
 
@@ -63,15 +56,13 @@ Solver vrací `SATISFIABLE` nebo `UNSATISFIABLE`. U řešitelného zadání prog
 ## Spuštění
 
 ```bash
-cd /home/leoshej/Documents/Sat_projext
-python3 main.py
+python3 main.py killer_sudoku_real_4.json
 ```
 
-Program načte zadání z JSON souboru nastaveného v metodě `input_problem._load_json()`.
-Aktuálně je nastaven soubor:
+Argumentem je cesta k JSON souboru se zadáním. Lze použít i absolutní cestu. Bez argumentu program načte soubor `killer_sudoku_real_36.json` ze složky projektu:
 
-```python
-killer_sudoku_real_36.json
+```bash
+python3 main.py
 ```
 
 ## Formát JSON
@@ -197,29 +188,18 @@ Dočasný soubor se po skončení odstraní.
 
 ## Výsledky testů
 
-Testy prázdných standardních sudoku s limitem 60 sekund na jeden rozměr. Časy byly měřeny jako celkový běh procesu do získání řešení:
+Testy přiložených zadání Killer Sudoku s limitem 60 sekund na soubor, u 49 × 49 s limitem 120 sekund. Uvedené časy jsou z jednoho měření celého běhu příkazu `python3 main.py SOUBOR`, včetně vytvoření CNF a spuštění solveru. Doba běhu závisí na počítači.
 
-| Velikost | Výsledek | Doba |
+| Soubor | Výsledek | Doba |
 |---|---|---:|
-| `1 × 1` | SATISFIABLE | 35.9 ms |
-| `4 × 4` | SATISFIABLE | 33.0 ms |
-| `9 × 9` | SATISFIABLE | 69.1 ms |
-| `16 × 16` | SATISFIABLE | 482.9 ms |
-| `25 × 25` | SATISFIABLE | 2.928 s |
-| `36 × 36` | SATISFIABLE | 39.176 s |
-| `49 × 49` | timeout | přes 60 s |
-
-Otestované Killer Sudoku soubory:
-
-| Soubor | Výsledek |
-|---|---|
-| `killer_sudoku_real_1.json` | SATISFIABLE |
-| `killer_sudoku_real_4.json` | SATISFIABLE |
-| `killer_sudoku_real_9.json` | SATISFIABLE |
-| `killer_sudoku_real_16.json` | SATISFIABLE |
-| `killer_sudoku_real_25.json` | SATISFIABLE |
-| `killer_sudoku_real_36.json` | SATISFIABLE |
-| `killer_sudoku_real_unsolvable.json` | UNSATISFIABLE |
+| `killer_sudoku_real_1.json` | SATISFIABLE | 0,063 s |
+| `killer_sudoku_real_4.json` | SATISFIABLE | 0,046 s |
+| `killer_sudoku_real_9.json` | SATISFIABLE | 0,065 s |
+| `killer_sudoku_real_16.json` | SATISFIABLE | 0,266 s |
+| `killer_sudoku_real_25.json` | SATISFIABLE | 1,452 s |
+| `killer_sudoku_real_36.json` | SATISFIABLE | 8,101 s |
+| `killer_sudoku_real_49.json` | SATISFIABLE | 27,187 s |
+| `killer_sudoku_real_unsolvable.json` | UNSATISFIABLE | 0,070 s |
 
 Příklad neřešitelných dat: klec `[ (0,0), (0,1), (1,0) ]` má součet `30`
 

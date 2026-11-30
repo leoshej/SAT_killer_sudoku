@@ -1,6 +1,7 @@
 from itertools import permutations
 from math import isqrt
 from pathlib import Path
+import argparse
 import json
 import subprocess
 import tempfile
@@ -175,22 +176,20 @@ class Dimac_encoder:
 
 class input_problem:
     @staticmethod
-    def _load_json():
-        puzzle_path = Path(__file__).resolve().with_name("killer_sudoku_real_36.json")
+    def _load_json(puzzle_path):
+        puzzle_path = Path(puzzle_path)
         with puzzle_path.open("r", encoding="utf-8") as puzzle_file:
             return json.load(puzzle_file)
 
     @staticmethod
-    def load_data():
-        puzzle = input_problem._load_json()
+    def load_data(puzzle):
         sudoku = puzzle["grid"]
         size = puzzle["size"]
 
         return sudoku
 
     @staticmethod
-    def load_killer():
-        puzzle = input_problem._load_json()
+    def load_killer(puzzle):
         cages = puzzle["cages"]
 
         for cage in cages:
@@ -200,6 +199,12 @@ class input_problem:
 
 
 if __name__ == "__main__":
-    data = input_problem.load_data()
+    parser = argparse.ArgumentParser(description="Řešení Sudoku a Killer Sudoku pomocí SAT solveru Glucose.")
+    parser.add_argument("input", nargs="?", type=Path,
+                        default=Path(__file__).resolve().with_name("killer_sudoku_real_36.json"),
+                        help="cesta k JSON souboru se zadáním (výchozí: killer_sudoku_real_36.json)")
+    args = parser.parse_args()
+    puzzle = input_problem._load_json(args.input)
+    data = input_problem.load_data(puzzle)
     encoder = Dimac_encoder()
-    encoder.encode(data, input_problem.load_killer())
+    encoder.encode(data, input_problem.load_killer(puzzle))

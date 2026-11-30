@@ -1,6 +1,6 @@
 {
   "size": 36,
-  "source": "Deterministicky vytvořené validní zadání pro testy nxn.",
+  "source": "Generovane killer sudoku pres program, ktere je validni a resitelne.",
   "grid": [
     [
       1,
