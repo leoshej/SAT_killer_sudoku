@@ -8,7 +8,6 @@ Python projekt, který převádí obecné Sudoku a Killer Sudoku o velikosti `n 
   - `1 × 1`, `4 × 4`, `9 × 9`, `16 × 16`, `25 × 25`, `36 × 36`
 - načítá zadání ze souboru JSON
 - podporuje předvyplněné buňky (`0` znamená prázdnou buňku)
-- podporuje Killer Sudoku klece se součtem
 - generuje dočasný DIMACS CNF soubor
 - spouští Glucose a dekóduje nalezené přiřazení proměnných zpět na mřížku
 - vypíše `SATISFIABLE` nebo `UNSATISFIABLE`
@@ -33,12 +32,8 @@ Původní řešení z adresáře `glucose/build/glucose-simp` bylo zkopírováno
 
 ### Generování sudoku
 
-- 9 × 9 zadání bylo převzato ze veřejného API Sudoku API: <https://sudoku-api.vercel.app/api/dosuku>.
-- Ostatní testovací velikosti byly vytvořeny deterministicky cyklickým vzorcem:
-
-```text
-value = (row * sqrt(n) + row // sqrt(n) + column) mod n + 1
-```
+- 9 × 9 zadání bylo převzato z veřejného API Sudoku API: <https://sudoku-api.vercel.app/api/dosuku>.
+- Ostatní velikosti byly vytvořeny podle 9 x 9 zadání.
 
 - Z platného řešení byla vybrána pouze část buněk jako zadání; ostatní buňky mají hodnotu `0`.
 - Killer klece byly vytvořeny po řádcích jako sousední buňky a jejich součty byly spočteny z platného řešení.
@@ -79,18 +74,6 @@ Aktuálně je nastaven soubor:
 killer_sudoku_real_36.json
 ```
 
-Chcete-li vyzkoušet jiné zadání, změňte název souboru například takto:
-
-```python
-puzzle_path = Path(__file__).resolve().with_name("killer_sudoku_real_9.json")
-```
-
-nebo použijte neřešitelný příklad:
-
-```python
-puzzle_path = Path(__file__).resolve().with_name("killer_sudoku_real_unsolvable.json")
-```
-
 ## Formát JSON
 
 Každý puzzle má velikost, částečně vyplněnou mřížku a seznam klecí:
@@ -113,9 +96,9 @@ Každý puzzle má velikost, částečně vyplněnou mřížku a seznam klecí:
 Význam polí:
 
 - `size` — počet řádků i sloupců
-- `grid[y][z]` — zadání; `0` je prázdná buňka
+- `grid[y][z]` — zadání
 - `sum` — požadovaný součet číslic klece
-- `cells` — seznam souřadnic `[y, z]` patřící kleci
+- `cells` — seznam souřadnic `[y, z]`
 
 ## Zakódování do DIMACS CNF
 
@@ -155,7 +138,7 @@ NOT(x=i in y,z) OR NOT(x=j in y,z)
 b = sqrt(n)
 ```
 
-Předvyplněné buňky se přidají jako unit clauses:
+Předvyplněné buňky se přidají jako jednotkove clauzule;
 
 ```text
 v 0
@@ -214,19 +197,19 @@ Dočasný soubor se po skončení odstraní.
 
 ## Výsledky testů
 
-Testy prázdných standardních sudoku s limitem 60 sekund na jeden rozměr:
+Testy prázdných standardních sudoku s limitem 60 sekund na jeden rozměr. Časy byly měřeny jako celkový běh procesu do získání řešení:
 
 | Velikost | Výsledek | Doba |
 |---|---|---:|
-| `1 × 1` | SATISFIABLE | 0 s |
-| `4 × 4` | SATISFIABLE | 0 s |
-| `9 × 9` | SATISFIABLE | 0 s |
-| `16 × 16` | SATISFIABLE | 0 s |
-| `25 × 25` | SATISFIABLE | 3 s |
-| `36 × 36` | SATISFIABLE | 39 s |
+| `1 × 1` | SATISFIABLE | 35.9 ms |
+| `4 × 4` | SATISFIABLE | 33.0 ms |
+| `9 × 9` | SATISFIABLE | 69.1 ms |
+| `16 × 16` | SATISFIABLE | 482.9 ms |
+| `25 × 25` | SATISFIABLE | 2.928 s |
+| `36 × 36` | SATISFIABLE | 39.176 s |
 | `49 × 49` | timeout | přes 60 s |
 
-Otestované reálné/nadefinované Killer Sudoku soubory:
+Otestované Killer Sudoku soubory:
 
 | Soubor | Výsledek |
 |---|---|
@@ -238,7 +221,7 @@ Otestované reálné/nadefinované Killer Sudoku soubory:
 | `killer_sudoku_real_36.json` | SATISFIABLE |
 | `killer_sudoku_real_unsolvable.json` | UNSATISFIABLE |
 
-Příklad neřešitelných dat: klec `[ (0,0), (0,1), (1,0) ]` má součet `30`, zatímco tři různé číslice 1–9 mohou mít maximálně součet `24`. Tím je zadání neřešitelné.
+Příklad neřešitelných dat: klec `[ (0,0), (0,1), (1,0) ]` má součet `30`
 
 ## Výstup
 
